@@ -1,0 +1,56 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex:    <http://example.org/onto#> .
+
+# a tiny ontology exercising: class taxonomy, property subPropertyOf chain,
+# domain/range/domainIncludes, and a datatype property (no subPropertyOf).
+
+ex:ontology
+    a owl:Ontology ;
+    rdfs:label "Test Ontology" ;
+    rdfs:comment "A minimal ontology for exercising the generator." ;
+    owl:imports <http://example.org/onto> .
+
+# --- classes (taxonomy: Vehicle < Machine) ---
+ex:Machine a owl:Class ;
+    rdfs:label "Machine" ;
+    rdfs:comment "Anything that does work." .
+
+ex:Vehicle a owl:Class ;
+    rdfs:label "Vehicle" ;
+    rdfs:comment "A machine that transports things." ;
+    rdfs:subClassOf ex:Machine .
+
+ex:Place a owl:Class ;
+    rdfs:label "Place" ;
+    rdfs:comment "A location." .
+
+# --- object properties ---
+ex:locatedIn a owl:ObjectProperty, owl:ObjectOrDatatypeProperty ;
+    rdfs:label "located in" ;
+    rdfs:comment "The place in which something is located." ;
+    rdfs:domain ex:Vehicle ;
+    rdfs:range ex:Place ;
+    schema:domainIncludes ex:Vehicle .
+
+ex:locatedNear a owl:ObjectProperty, owl:ObjectOrDatatypeProperty ;
+    rdfs:label "located near" ;
+    rdfs:comment "The place near which something is located." ;
+    rdfs:subPropertyOf ex:locatedIn .
+
+# a property whose domainIncludes is a SUPERCLASS (Machine) of Vehicle
+ex:ownedBy a owl:ObjectProperty, owl:ObjectOrDatatypeProperty ;
+    rdfs:label "owned by" ;
+    rdfs:comment "The owner of a machine." ;
+    schema:domainIncludes ex:Machine .
+
+# --- datatype property (no subPropertyOf -> diagram omits the chain) ---
+ex:weight a owl:DatatypeProperty, owl:ObjectOrDatatypeProperty ;
+    rdfs:label "weight" ;
+    rdfs:comment "The mass in kilograms." ;
+    rdfs:domain ex:Vehicle ;
+    rdfs:range xsd:float ;
+    schema:domainIncludes ex:Vehicle .
