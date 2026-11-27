@@ -13,9 +13,7 @@ from __future__ import annotations
 from rdflib import URIRef
 
 from simple_ontology_generator import mermaid, rdflib_helpers as H
-from simple_ontology_generator.page_helpers import (
-    MODULE, annotation_rows, table, write_page, xref,
-)
+from simple_ontology_generator import page_helpers as PH
 from simple_ontology_generator.rdflib_helpers import OWL, RDFS
 
 
@@ -28,7 +26,7 @@ def _axiom_rows(graph, cls) -> list[str]:
         lines.append("== Superclass (rdfs:subClassOf)")
         lines.append("")
         for u in supers:
-            lines.append(f"* {xref(u, graph)}")
+            lines.append(f"* {PH.xref(u, graph)}")
         lines.append("")
 
     # owl:equivalentClass
@@ -37,7 +35,7 @@ def _axiom_rows(graph, cls) -> list[str]:
         lines.append("== Equivalent class (owl:equivalentClass)")
         lines.append("")
         for e in eq:
-            lines.append(f"* {xref(e, graph)}")
+            lines.append(f"* {PH.xref(e, graph)}")
         lines.append("")
 
     # owl:unionOf
@@ -46,7 +44,7 @@ def _axiom_rows(graph, cls) -> list[str]:
         lines.append("== Union of (owl:unionOf)")
         lines.append("")
         for m in members:
-            lines.append(f"* {xref(m, graph)}")
+            lines.append(f"* {PH.xref(m, graph)}")
         lines.append("")
 
     # owl:Restriction axioms (anonymous)
@@ -63,7 +61,10 @@ def _axiom_rows(graph, cls) -> list[str]:
             facet = r["facet_label"] or ""
             val = r["facet_value"]
             if val is not None:
-                val_txt = H.link(val) if isinstance(val, URIRef) else H.esc(str(val))
+                if isinstance(val, URIRef):
+                    val_txt = PH.xref(val, graph) if PH.module_for(val, graph) else H.link(val)
+                else:
+                    val_txt = H.esc(str(val))
                 restriction = f"{facet} {val_txt}"
             else:
                 restriction = facet or "—"
@@ -79,7 +80,7 @@ def _axiom_rows(graph, cls) -> list[str]:
         lines.append("== Disjoint with (owl:disjointWith)")
         lines.append("")
         for d in disj:
-            lines.append(f"* {xref(d, graph)}")
+            lines.append(f"* {PH.xref(d, graph)}")
         lines.append("")
 
     if not lines:
@@ -99,7 +100,7 @@ def _domain_properties_section(graph, cls) -> list[str]:
         return lines
     for p, matched in matches:
         suffix = "" if H.local(matched) == H.local(cls) else f" — via {H.curie(matched)}"
-        lines.append(f"* {xref(p, graph)}{suffix}")
+        lines.append(f"* {PH.xref(p, graph)}{suffix}")
     lines.append("")
     return lines
 
@@ -117,7 +118,7 @@ def create_class_page(cls, graph) -> None:
 
     out.append("== Overview")
     out.append("")
-    out.extend(table([("IRI", H.link(cls))] + annotation_rows(graph, cls)))
+    out.extend(PH.table([("IRI", H.link(cls))] + PH.annotation_rows(graph, cls)))
 
     out += _axiom_rows(graph, cls)
     out += _domain_properties_section(graph, cls)
@@ -130,4 +131,4 @@ def create_class_page(cls, graph) -> None:
         out.append("")
         out.append(diagram)
 
-    write_page("\n".join(out), cls, MODULE["class"], graph)
+    PH.write_page("\n".join(out), cls, PH.MODULE["class"], graph)
